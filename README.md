@@ -8,27 +8,27 @@ Every photo taken with a smartphone quietly carries **GPS coordinates, camera mo
 
 ## Install & Run
 
-Zero dependencies — Python standard library only.
+`pip install photo-metaclean` — zero dependencies, Python standard library only.
 
 ```bash
 # Inspect what's hidden in an image
-python -m tools.photo-metaclean photo.jpg
+photometaclean photo.jpg
 
 # See the full metadata list (GPS, camera, timestamps)
-python -m tools.photo-metaclean photo.jpg --verbose
+photometaclean photo.jpg --verbose
 
 # Write a sanitized copy
-python -m tools.photo-metaclean photo.jpg --clean
+photometaclean photo.jpg --clean
 # -> photo_clean.jpg
 
 # Overwrite the original
-python -m tools.photo-metaclean photo.jpg --in-place
+photometaclean photo.jpg --in-place
 
 # Verify the tool works on your machine
-python -m tools.photo-metaclean --self-check
+photometaclean --self-check
 ```
 
-Works with multiple files at once: `python -m tools.photo-metaclean *.jpg --clean`.
+Works with multiple files at once: `photometaclean *.jpg --clean`.
 
 ## Options
 
@@ -60,7 +60,7 @@ Photo MetaClean is free and open source. Like it?
 Found a bug or something weird? Run:
 
 ```bash
-python -m tools.photo-metaclean --report
+photometaclean --report
 ```
 
 This opens a pre-filled email. Send it and I'll get notified automatically.

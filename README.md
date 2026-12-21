@@ -46,7 +46,9 @@ Most editors "remove metadata" by re-encoding the image — losing quality and, 
 - **JPEG**: APP1 (EXIF and XMP), APP13 (IPTC/Photoshop) and COM comments. JFIF, ICC color profile and Adobe APP14 are preserved. Pixel data (SOF/SOS/entropy) is copied byte-for-byte.
 - **PNG**: `tEXt`, `zTXt`, `iTXt`, `tIME` and `eXIf` chunks removed. Image data (`IDAT`) untouched.
 
-No re-encode — an 8 MB photo stays an 8 MB photo, only lighter in data.
+The current source keeps JPEG Orientation when it can be read. An orientation-only EXIF block may remain. PNG eXIf is dropped, so check the display orientation. Unknown formats, embedded data and visible content are outside the privacy check.
+
+Use a copy first. An existing output copy is protected from replacement. A nonzero exit indicates a failed or skipped file. Installed releases can differ from this source.
 
 ## Support the Project
 
@@ -57,21 +59,7 @@ Photo MetaClean is free and open source. Like it?
 
 ## Report a bug
 
-Found a bug or something weird? Run:
-
-```bash
-photometaclean --report
-```
-
-This opens a pre-filled email. Send it and I'll get notified automatically.
-
-You can also email **danyblitz@googlemail.com** directly. Use the subject format:
-
-```
-[TOOL-REPORT] photo-metaclean <what happened>
-```
-
-Attach the image or log output if you have one.
+[Open an issue](https://github.com/danyblitz-bit/photo-metaclean/issues/new/choose) with your version, operating system, reproduction steps and the expected and actual results. Use a synthetic example. Keep personal files, configurations, tokens and sensitive logs out of public reports.
 
 ## License
 

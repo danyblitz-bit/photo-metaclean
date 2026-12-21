@@ -29,8 +29,12 @@ def jpeg_segment_kind(marker: int, payload: bytes):
     if marker == 0xE1:
         if payload.startswith(b"Exif\x00\x00"):
             info = decode_exif(payload)
-            return ("EXIF", info) if info else None
-        if payload.startswith(b"http://ns.adobe.com/xap/1.0/\x00"):
+            orientation = read_orientation(payload)
+            if orientation in range(1, 9) and payload == minimal_exif_app1(orientation):
+                return None
+            return "EXIF", info or "unlisted EXIF fields"
+        if payload.startswith((b"http://ns.adobe.com/xap/1.0/\x00",
+                               b"http://ns.adobe.com/xmp/extension/\x00")):
             return "XMP", "XMP metadata present"
         return None
     if marker == 0xED and payload.startswith(b"Photoshop 3.0\x00"):
@@ -155,37 +159,51 @@ def parse_jpeg(raw: bytes):
     kept = bytearray(b"\xff\xd8")
     i = 2
     while i < len(raw):
-        if raw[i] != 0xFF:
-            break
+        if i + 1 >= len(raw) or raw[i] != 0xFF:
+            raise ValueError("invalid or incomplete JPEG marker")
         marker = raw[i + 1]
-        if marker == 0xDA:  # SOS: entropy-coded data runs to EOI, copy verbatim
-            length = struct.unpack(">H", raw[i + 2:i + 4])[0]
-            kept += raw[i:i + 2 + length]
-            i += 2 + length
-            eoi = raw.find(b"\xff\xd9", i)
-            kept += raw[i:eoi + 2] if eoi != -1 else raw[i:]
-            break
+        if marker == 0xff:
+            kept.append(0xff)
+            i += 1
+            continue
         if marker not in JPEG_NO_LEN_MARKERS:
-            length = struct.unpack(">H", raw[i + 2:i + 4])[0]
+            length = int.from_bytes(raw[i + 2:i + 4], "big")
+            if length < 2 or i + 2 + length > len(raw):
+                raise ValueError("invalid JPEG segment size")
             payload = raw[i + 4:i + 2 + length]
             kind_desc = jpeg_segment_kind(marker, payload)
             if kind_desc:
                 found.append(kind_desc)
                 if marker == 0xE1 and payload.startswith(b"Exif\x00\x00"):
                     orientation = read_orientation(payload)
-                    if orientation and orientation != 1:
+                    if orientation in range(2, 9):
                         kept += jpeg_seg(0xE1, minimal_exif_app1(orientation))
             else:
                 kept += raw[i:i + 2 + length]
             i += 2 + length
+            if marker == 0xda:
+                # Preserve stuffed bytes and restarts, then inspect later scans.
+                start = i
+                while True:
+                    i = raw.find(b"\xff", i)
+                    if i < 0 or i + 1 >= len(raw):
+                        raise ValueError("incomplete JPEG scan")
+                    if raw[i + 1] == 0 or 0xd0 <= raw[i + 1] <= 0xd7:
+                        i += 2
+                    elif raw[i + 1] == 0xff:
+                        i += 1
+                    else:
+                        break
+                kept += raw[start:i]
         elif marker == 0xD9:
             kept += b"\xff\xd9"
-            kept += raw[i + 2:]
-            break
+            if i + 2 != len(raw):
+                raise ValueError("unexpected data after JPEG end marker")
+            return bytes(kept), found
         else:
             kept += raw[i:i + 2]
             i += 2
-    return bytes(kept), found
+    raise ValueError("missing JPEG end marker")
 
 
 def png_segment_desc(typ: str, data: bytes):
@@ -215,17 +233,44 @@ def parse_png(raw: bytes):
     while i + 8 <= len(raw):
         length = struct.unpack(">I", raw[i:i + 4])[0]
         typ = raw[i + 4:i + 8].decode("latin-1")
+        if i + 12 + length > len(raw) or (typ == "tIME" and length != 7):
+            raise ValueError("invalid PNG chunk length")
         seg = raw[i:i + 12 + length]
         if typ == "IEND":
             kept += seg
-            kept += raw[i + 12 + length:]
-            break
+            if length or i + 12 != len(raw):
+                raise ValueError("invalid PNG end chunk or trailing data")
+            return bytes(kept), found
         if typ in DROPPED_PNG:
             found.append((typ, png_segment_desc(typ, raw[i + 8:i + 8 + length])))
         else:
             kept += seg
         i += 12 + length
-    return bytes(kept), found
+    raise ValueError("missing PNG end chunk")
+
+
+def save_output(source: Path, target: Path, data: bytes) -> None:
+    """Never overwrite a prior copy. Replace originals only after a complete write."""
+    import os
+    from tempfile import NamedTemporaryFile
+
+    if source != target:
+        with target.open("xb") as stream:
+            stream.write(data)
+        return
+    if source.is_symlink():
+        raise ValueError("refusing to replace a symlink")
+    temp = NamedTemporaryFile(dir=target.parent, delete=False)
+    staged = Path(temp.name)
+    try:
+        with temp:
+            temp.write(data)
+            temp.flush()
+            os.fsync(temp.fileno())
+        staged.chmod(source.stat().st_mode & 0o777)
+        staged.replace(target)
+    finally:
+        staged.unlink(missing_ok=True)
 
 
 def audit(path: Path) -> dict:
@@ -249,7 +294,7 @@ def clean(path: Path, out: Path) -> dict:
         cleaned, _ = parse_png(raw)
     else:
         raise ValueError("unsupported format (only JPEG/PNG)")
-    out.write_bytes(cleaned)
+    save_output(path, out, cleaned)
     return {"cleaned": True, "input_bytes": len(raw), "output_bytes": len(cleaned), "saved_bytes": len(raw) - len(cleaned)}
 
 
@@ -421,35 +466,39 @@ def main():
     if not args.file:
         parser.error("at least one image file is required (or use --self-check)")
 
-    summary_lines = []
+    failed = False
     for file_arg in args.file:
         p = Path(file_arg)
         if not p.exists():
+            failed = True
             print(f"[SKIP] {p}: not found")
-            summary_lines.append(f"[SKIP] {p}: not found")
             continue
         suffix = p.suffix.lower()
         if suffix not in (".jpg", ".jpeg", ".png"):
+            failed = True
             print(f"[SKIP] {p}: not a JPEG/PNG image")
-            summary_lines.append(f"[SKIP] {p}: not a JPEG/PNG image")
             continue
 
         try:
             info = audit(p)
-        except ValueError as e:
+        except (OSError, ValueError, struct.error) as e:
+            failed = True
             print(f"[SKIP] {p}: {e}")
-            summary_lines.append(f"[SKIP] {p}: {e}")
             continue
 
         print(f"\n=== {p.name} ===")
         print(f"  Format: {info['format']}  |  Size: {fmt(p.stat().st_size)}")
-        summary_lines.append(f"=== {p.name} === Format: {info['format']} Size: {fmt(p.stat().st_size)}")
 
         if not info["has_metadata"]:
             print("  Metadata: none found", "  (already clean)" if args.clean else "")
             if args.clean and not args.in_place:
                 out = p.with_name(p.stem + "_clean" + p.suffix)
-                out.write_bytes(p.read_bytes())
+                try:
+                    save_output(p, out, p.read_bytes())
+                except (OSError, ValueError, struct.error) as error:
+                    print(f"[ERROR] {p.name}: {error}", file=sys.stderr)
+                    failed = True
+                    continue
                 print(f"  Cleaned copy written to {out.name} (no metadata to remove, size unchanged)")
             continue
 
@@ -457,11 +506,15 @@ def main():
             print("  Metadata found:")
             for kind, desc in info["metadata"]:
                 print(f"    {kind}: {format_desc(kind, desc)}")
-                summary_lines.append(f"    {kind}: {format_desc(kind, desc)}")
 
         if args.clean or args.in_place:
             out_path = p if args.in_place else p.with_name(p.stem + "_clean" + p.suffix)
-            res = clean(p, out_path)
+            try:
+                res = clean(p, out_path)
+            except (OSError, ValueError, struct.error) as error:
+                print(f"[ERROR] {p.name}: {error}", file=sys.stderr)
+                failed = True
+                continue
             print(f"  Cleaned -> {out_path.name} ({fmt(res['output_bytes'])}, {fmt(res['saved_bytes'])} saved)")
         else:
             fields = ", ".join(k for k, _ in info["metadata"]) or "(none printable)"
@@ -469,8 +522,11 @@ def main():
             print("  Use --clean to write a sanitized copy, or --in-place to overwrite.")
 
     if args.report:
-        report_to_email("\n".join(summary_lines))
-        print("\n  Email draft opened — send it and I'll get notified automatically.")
+        report_to_email(f"Files requested: {len(args.file)}. Errors: {failed}. Share a synthetic example only.")
+        print("\n  Requested an email draft. Review it before sending.")
+
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

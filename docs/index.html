@@ -51,7 +51,7 @@
 <header>
   <div class="container">
     <h1>Photo MetaClean</h1>
-    <p>Your phone silently tags every photo with GPS, camera model and timestamps. Photo MetaClean strips them before you share — no re-encode, no quality loss, no cloud.</p>
+    <p>Your phone can tag photos with GPS, camera model and timestamps. Photo MetaClean strips them before you share — no re-encode, no quality loss, no cloud.</p>
     <div>
       <span class="badge">Python</span>
       <span class="badge">CLI</span>
@@ -60,10 +60,10 @@
       <span class="badge">MIT License</span>
     </div>
     <div class="cta">
-      <a class="btn" href="https://github.com/danyblitz-bit/photo-metaclean/releases/latest/download/photo-metaclean.exe">Download v1.0.0 for Windows</a>
-      <a class="btn secondary" href="https://danyblitz.gumroad.com/l/jsuyla">Get your site audited — €49</a>
+      <a class="btn" href="https://github.com/danyblitz-bit/photo-metaclean/releases/latest/download/photo-metaclean.exe">Download for Windows x64</a>
+      <a class="btn secondary" href="https://github.com/danyblitz-bit/photo-metaclean">View on GitHub</a>
     </div>
-    <p style="font-size: 0.9rem; margin-top: 12px;"><a href="https://github.com/danyblitz-bit/photo-metaclean" style="color: #58a6ff;">Photo MetaClean is free and open source</a> &middot; 8 MB single file, no installer, no dependencies</p>
+    <p style="font-size: 0.9rem; margin-top: 12px;"><a href="https://github.com/danyblitz-bit/photo-metaclean" style="color: #58a6ff;">Photo MetaClean is free and open source</a> &middot; Portable Windows executable</p>
   </div>
 </header>
 
@@ -83,7 +83,7 @@
     </div>
     <div class="card">
       <h3>Verified by Self-Check</h3>
-      <p><code>--self-check</code> builds a synthetic image with EXIF, GPS and comments, strips it, and asserts nothing survived.</p>
+      <p><code>--self-check</code> builds a synthetic image with EXIF, GPS and comments, strips it, and checks the resulting metadata segments.</p>
     </div>
   </section>
 
@@ -91,7 +91,7 @@
     <h2>Quick Start</h2>
     <div class="usage-steps">
       <ol>
-        <li><code>pip install photo-metaclean</code> — zero dependencies, Python standard library only.</li>
+        <li><a href="https://github.com/danyblitz-bit/photo-metaclean#install-and-run">Choose an installation method</a> and check <code>photometaclean --version</code>.</li>
         <li><code>photometaclean photo.jpg --verbose</code> — see what's hidden in your photo.</li>
         <li><code>photometaclean photo.jpg --clean</code> — write a sanitized copy as <code>photo_clean.jpg</code>.</li>
         <li><code>photometaclean --self-check</code> — verify the tool works on your machine.</li>
@@ -100,7 +100,7 @@
   </section>
 
   <footer>
-    <p>Photo MetaClean — MIT licensed · Built for Survive suite · Report issues via the tool email draft or GitHub issues</p>
+    <p>Photo MetaClean — MIT licensed · Odd Studios · Report issues via the tool email draft or GitHub issues</p>
   </footer>
 </div>
 </body>

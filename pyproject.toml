@@ -1,15 +1,15 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "photo-metaclean"
-version = "1.1.0"
+version = "1.1.1"
 description = "Remove hidden EXIF/GPS metadata from JPEG/PNG at the byte level — no re-encoding, no quality loss."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
-authors = [{ name = "Danilo Fortunato" }]
+authors = [{ name = "Odd Studios" }]
 keywords = [
     "exif",
     "gps",

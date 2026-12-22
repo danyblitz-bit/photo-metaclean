@@ -4,6 +4,11 @@ import struct
 import sys
 from pathlib import Path
 
+if __package__:
+    from ._version import __version__
+else:
+    from _version import __version__
+
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 JPEG_NO_LEN_MARKERS = {0x01, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0xD6, 0xD7, 0xD8, 0xD9}
 DROPPED_JPEG = {"EXIF", "XMP", "IPTC", "COMMENT"}
@@ -437,7 +442,7 @@ def report_to_email(message: str):
     from urllib.parse import quote
 
     subject = "[TOOL-REPORT] photo-metaclean bug or issue"
-    webbrowser.open(f"mailto:danyblitz@googlemail.com?subject={quote(subject)}&body={quote(message)}")
+    webbrowser.open(f"mailto:8odd.studios8@gmail.com?subject={quote(subject)}&body={quote(message)}")
 
 
 def format_desc(kind: str, desc) -> str:
@@ -458,6 +463,7 @@ def main():
     output_mode.add_argument("--in-place", action="store_true", help="Overwrite the original after cleaning")
     parser.add_argument("--verbose", action="store_true", help="Show metadata details before cleaning")
     parser.add_argument("--report", action="store_true", help="Open a pre-filled email to report an issue")
+    parser.add_argument("--version", action="version", version=f"Photo MetaClean {__version__}")
     args = parser.parse_args()
 
     if args.self_check:

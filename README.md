@@ -4,17 +4,29 @@ Remove sensitive metadata from JPEG and PNG images before you share them. One co
 
 ## Why
 
-Every photo taken with a smartphone quietly carries **GPS coordinates, camera model, software and exact timestamps** in EXIF. When you email it, upload it to a client portal, or post it publicly, that data travels with the file — a geotag can reveal your home, your office, or a private shoot location. Photo MetaClean strips it at the byte level: no re-encode, no quality loss, no cloud upload.
+A smartphone photo can carry **GPS coordinates, camera model, software and exact timestamps** in EXIF. When you email it, upload it to a client portal, or post it publicly, that data travels with the file — a geotag can reveal your home, your office, or a private shoot location. Photo MetaClean strips it at the byte level: no re-encode, no quality loss, no cloud upload.
 
-## Install & Run
+## Install and run
 
-`pip install photo-metaclean` — zero dependencies, Python standard library only.
+[Download the Windows x64 executable](https://github.com/danyblitz-bit/photo-metaclean/releases/latest/download/photo-metaclean.exe) or use [Scoop](https://github.com/danyblitz-bit/scoop-bucket). The portable file runs directly as `photo-metaclean.exe`. Package managers provide the shorter `photometaclean` command.
 
-```bash
+On macOS or Linux with [Homebrew](https://github.com/danyblitz-bit/homebrew-tap), run `brew install danyblitz-bit/tap/photo-metaclean`.
+
+To install the Python package from [this release](https://github.com/danyblitz-bit/photo-metaclean/releases/tag/v1.1.1), run the following command in a virtual environment.
+
+```sh
+python -m pip install https://github.com/danyblitz-bit/photo-metaclean/releases/download/v1.1.1/photo_metaclean-1.1.1-py3-none-any.whl
+```
+
+### Examples
+
+```sh
+photometaclean --version
+
 # Inspect what's hidden in an image
 photometaclean photo.jpg
 
-# See the full metadata list (GPS, camera, timestamps)
+# Inspect the metadata detected by the tool
 photometaclean photo.jpg --verbose
 
 # Write a sanitized copy
@@ -28,7 +40,7 @@ photometaclean photo.jpg --in-place
 photometaclean --self-check
 ```
 
-Works with multiple files at once: `photometaclean *.jpg --clean`.
+Pass several paths in one command, for example `photometaclean first.jpg second.jpg --clean`.
 
 ## Options
 
@@ -46,16 +58,9 @@ Most editors "remove metadata" by re-encoding the image — losing quality and, 
 - **JPEG**: APP1 (EXIF and XMP), APP13 (IPTC/Photoshop) and COM comments. JFIF, ICC color profile and Adobe APP14 are preserved. Pixel data (SOF/SOS/entropy) is copied byte-for-byte.
 - **PNG**: `tEXt`, `zTXt`, `iTXt`, `tIME` and `eXIf` chunks removed. Image data (`IDAT`) untouched.
 
-The current source keeps JPEG Orientation when it can be read. An orientation-only EXIF block may remain. PNG eXIf is dropped, so check the display orientation. Unknown formats, embedded data and visible content are outside the privacy check.
+Photo MetaClean keeps JPEG Orientation when it can be read. An orientation-only EXIF block may remain. PNG eXIf is dropped, so check the display orientation. Unknown formats, embedded data and visible content are outside the privacy check.
 
-Use a copy first. An existing output copy is protected from replacement. A nonzero exit indicates a failed or skipped file. Installed releases can differ from this source.
-
-## Support the Project
-
-Photo MetaClean is free and open source. Like it?
-
-- [Get your site audited — €49](https://danyblitz.gumroad.com/l/jsuyla) — I run the audit and send you the fixes
-- [Buy me a coffee](https://danyblitz.gumroad.com/l/hrvpiu) — one-time support
+Use a copy first. An existing output copy is protected from replacement. A nonzero exit indicates a failed or skipped file.
 
 ## Report a bug
 
